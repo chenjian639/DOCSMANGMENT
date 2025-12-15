@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文书详情</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-orbit">
+    <div class="container">
+        <!-- 进度条展示区 -->
+        <div style="margin: 18px 0 28px 0;">
+            <div style="font-size:15px;color:#a0c5ff;margin-bottom:6px;">功能开发进度</div>
+            <div style="background:#23304a;border-radius:8px;overflow:hidden;height:22px;box-shadow:0 2px 8px #0002;">
+                <div style="width:66%;background:linear-gradient(90deg,#4e9bff,#6d5fff);height:100%;transition:width 0.5s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;">
+                    2 / 3 已完成
+                </div>
+            </div>
+            <ul style="margin:10px 0 0 0;padding-left:18px;font-size:13px;color:#a0c5ff;">
+                <li>注释列表独立展示、可排序 <span style="color:#4e9bff;">✔</span></li>
+                <li>支持添加、删除、编辑注释（含权限） <span style="color:#4e9bff;">✔</span></li>
+                <li>文书历史版本/更新日志展示 <span style="color:#ffb84e;">进行中</span></li>
+            </ul>
+        </div>
+        <div class="header-bar">
+            <h1>{{ document.title }}</h1>
+            <a href="{{ url_for('index') }}" class="btn-text">← 返回列表</a>
+        </div>
+        <div class="doc-meta">
+            <span>类别：{{ document.category_name }}</span>
+            <span>收藏：{{ document.collection_name }}</span>
+            <span>作者：{% for a in authors %}{{ a.author_name }}{% if not loop.last %}，{% endif %}{% endfor %}</span>
+            <span>创建日期：{{ document.create_date }}</span>
+        </div>
+        <div class="doc-content">
+            <h3>内容</h3>
+            <div>{{ document.content }}</div>
+        </div>
+        <hr>
+        <div class="doc-annotations">
+            <h3>注释与评论 <button class="btn-sm" onclick="showAddAnnotation()">+ 添加注释</button></h3>
+            <div id="annotation-list">
+                {% for ann in annotations %}
+                <div class="annotation-item">
+                    <div class="annotation-meta">
+                        <span>{{ ann.user_name or '匿名' }}</span>
+                        <span>{{ ann.created_at }}</span>
+                        {% if ann.can_edit %}
+                        <button class="btn-sm" onclick="showEditAnnotation({{ ann.note_id }}, '{{ ann.note_content|e }}')">编辑</button>
+                        <form method="post" action="{{ url_for('delete_annotation', annotation_id=ann.note_id) }}" style="display:inline;">
+                            <button class="btn-sm" type="submit" onclick="return confirm('确定删除该注释？')">删除</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <div class="annotation-content" id="annotation-content-{{ ann.note_id }}">{{ ann.note_content }}</div>
+                    <div class="edit-annotation-form" id="edit-annotation-form-{{ ann.note_id }}" style="display:none;">
+                        <form method="post" action="{{ url_for('edit_annotation', annotation_id=ann.note_id) }}">
+                            <textarea name="content" required>{{ ann.note_content }}</textarea>
+                            <button type="submit" class="btn primary btn-sm">保存</button>
+                            <button type="button" class="btn secondary btn-sm" onclick="hideEditAnnotation({{ ann.note_id }})">取消</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="no-data">暂无注释</div>
+                {% endfor %}
+            </div>
+            <div id="add-annotation-form" style="display:none;">
+                <form method="post" action="{{ url_for('add_annotation', document_id=document.document_id) }}">
+                    <textarea name="content" required placeholder="输入注释内容..."></textarea>
+                    <button type="submit" class="btn primary">提交</button>
+                    <button type="button" class="btn secondary" onclick="hideAddAnnotation()">取消</button>
+                </form>
+            </div>
+        </div>
+        <hr>
+        <div class="doc-history">
+            <h3>历史版本 / 更新记录</h3>
+            <ul>
+                {% for log in logs %}
+                <li>{{ log.operation_time }} - {{ log.user_name }} - {{ log.operation_type }} - {{ log.operation_desc or '' }}</li>
+                {% else %}
+                <li>暂无更新记录</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <script>
+    function showAddAnnotation() {
+        document.getElementById('add-annotation-form').style.display = '';
+    }
+    function hideAddAnnotation() {
+        document.getElementById('add-annotation-form').style.display = 'none';
+    }
+    function showEditAnnotation(id, content) {
+        document.getElementById('edit-annotation-form-' + id).style.display = '';
+        document.getElementById('annotation-content-' + id).style.display = 'none';
+    }
+    function hideEditAnnotation(id) {
+        document.getElementById('edit-annotation-form-' + id).style.display = 'none';
+        document.getElementById('annotation-content-' + id).style.display = '';
+    }
+    </script>
+</body>
+</html>

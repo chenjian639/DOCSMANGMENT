@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>用户登录 - 永泰文书管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-orbit">
+    <div class="container">
+        <h1>用户登录</h1>
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash">{{ messages[0] }}</div>
+        {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('login') }}">
+            <div class="form-row">
+                <label>用户名：</label>
+                <input type="text" name="username" required>
+            </div>
+            <div class="form-row">
+                <label>密码：</label>
+                <input type="password" name="password" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn">登录</button>
+                <a href="{{ url_for('register') }}">注册新用户</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

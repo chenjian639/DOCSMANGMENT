@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>永泰文书管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-orbit">
+    <div class="container">
+        <!-- 顶部导航栏 -->
+        <div class="header-bar">
+            <h1>永泰文书管理系统</h1>
+            <div class="user-info">
+                <span>欢迎，{{ session.get('username', '用户') }}</span>
+                <a href="{{ url_for('logout') }}" class="btn secondary">登出</a>
+            </div>
+        </div>
+
+        <!-- 搜索 & 操作栏 -->
+        <div class="search-actions">
+            <form id="advancedSearchForm" method="get" action="{{ url_for('search') }}" class="search-form">
+                <input type="text" name="title" placeholder="标题包含..." value="{{ request.args.get('title', '') }}" style="width: 120px;">
+                <select name="collection_id" style="width: 100px;">
+                    <option value="">全部收藏</option>
+                    {% for col in collections %}
+                    <option value="{{ col.collection_id }}" {% if request.args.get('collection_id')|int == col.collection_id %}selected{% endif %}>{{ col.collection_name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="category_id" style="width: 100px;">
+                    <option value="">全部类别</option>
+                    {% for c in categories %}
+                    <option value="{{ c.category_id }}" {% if request.args.get('category_id')|int == c.category_id %}selected{% endif %}>{{ c.category_name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="author" placeholder="作者..." value="{{ request.args.get('author', '') }}" style="width: 100px;">
+                <button type="submit" class="btn">高级搜索</button>
+                <button type="button" class="btn secondary" id="saveSearchBtn">保存条件</button>
+                <button type="button" class="btn secondary" id="loadSearchBtn">加载条件</button>
+            </form>
+            <a href="{{ url_for('add_document') }}" class="btn primary">+ 新增文书</a>
+        </div>
+
+        <!-- 收藏筛选 -->
+        <div class="filter-section">
+            <label>按收藏筛选：</label>
+            <a href="{{ url_for('index') }}" class="filter-tag" {% if not current_collection %}style="background-color: #4e9bff; color: white;"{% endif %}>全部</a>
+            {% for coll in collections %}
+            <a href="{{ url_for('index', collection_id=coll.collection_id) }}" class="filter-tag" {% if current_collection|int == coll.collection_id %}style="background-color: #4e9bff; color: white;"{% endif %}>
+                {{ coll.collection_name }}
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- 排序栏 -->
+        <div class="sort-section">
+            <label>排序方式：</label>
+            <a href="{{ url_for('index', collection_id=current_collection, sort='create_time', order='desc', page=1) }}" class="sort-btn {% if sort_by == 'create_time' and sort_order == 'desc' %}active{% endif %}">
+                最新发布 ↓
+            </a>
+            <a href="{{ url_for('index', collection_id=current_collection, sort='create_time', order='asc', page=1) }}" class="sort-btn {% if sort_by == 'create_time' and sort_order == 'asc' %}active{% endif %}">
+                最早发布 ↑
+            </a>
+            <a href="{{ url_for('index', collection_id=current_collection, sort='title', order='asc', page=1) }}" class="sort-btn {% if sort_by == 'title' and sort_order == 'asc' %}active{% endif %}">
+                标题 A-Z
+            </a>
+            <a href="{{ url_for('index', collection_id=current_collection, sort='category', order='asc', page=1) }}" class="sort-btn {% if sort_by == 'category' and sort_order == 'asc' %}active{% endif %}">
+                按类别
+            </a>
+        </div>
+
+        <!-- 文书结果统计 -->
+        <div class="result-stat">
+            {% if keyword %}
+            <p>搜索关键词「<strong>{{ keyword }}</strong>」，找到 <strong>{{ total_count }}</strong> 条记录</p>
+            {% else %}
+            <p>共 <strong>{{ total_count }}</strong> 条文书</p>
+            {% endif %}
+        </div>
+
+        <!-- 卡片列表 -->
+        <div class="cards-container">
+            {% if documents %}
+                {% for doc in documents %}
+                <div class="document-card" id="doc-{{ doc.document_id }}" onclick="window.location='{{ url_for('document_detail', document_id=doc.document_id) }}'" style="cursor:pointer;width:100%;box-sizing:border-box;">
+                    <div class="card-header">
+                        <div class="card-meta">
+                            <span class="badge badge-collection">{{ doc.collection_name or '未分类' }}</span>
+                            <span class="badge badge-category">{{ doc.category_name or '其他' }}</span>
+                            <span class="badge badge-source">{{ doc.source_name or '未知' }}</span>
+                        </div>
+                        <div class="card-date">{{ doc.create_date }}</div>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">{{ doc.title }}</h3>
+                        <p class="card-summary">{{ doc.content[:100] }}{% if doc.content|length > 100 %}...{% endif %}</p>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-info">
+                            <small>组织：{{ doc.org_name or '—' }}</small>
+                        </div>
+                        <div class="card-actions">
+                            <a href="{{ url_for('edit_document', document_id=doc.document_id) }}" class="btn-sm btn-edit" onclick="event.stopPropagation();">编辑</a>
+                            <button onclick="event.stopPropagation();deleteDocument({{ doc.document_id }})" class="btn-sm btn-delete">删除</button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="no-data">
+                <p>暂无文书记录</p>
+                <a href="{{ url_for('add_document') }}" class="btn">创建第一条文书</a>
+            </div>
+            {% endif %}
+        /* 单列卡片样式优化 */
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .document-card {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        </div>
+
+        <!-- 分页栏 -->
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if current_page > 1 %}
+            <a href="{% if keyword %}{{ url_for('search', keyword=keyword, sort=sort_by, order=sort_order, page=1) }}{% else %}{{ url_for('index', collection_id=current_collection, sort=sort_by, order=sort_order, page=1) }}{% endif %}" class="page-btn">« 首页</a>
+            <a href="{% if keyword %}{{ url_for('search', keyword=keyword, sort=sort_by, order=sort_order, page=current_page-1) }}{% else %}{{ url_for('index', collection_id=current_collection, sort=sort_by, order=sort_order, page=current_page-1) }}{% endif %}" class="page-btn">‹ 上一页</a>
+            {% endif %}
+
+            {% set start_page = max(1, current_page - 2) %}
+            {% set end_page = min(total_pages, current_page + 2) %}
+            
+            {% for p in range(start_page, end_page + 1) %}
+                {% if p == current_page %}
+                <span class="page-btn active">{{ p }}</span>
+                {% else %}
+                <a href="{% if keyword %}{{ url_for('search', keyword=keyword, sort=sort_by, order=sort_order, page=p) }}{% else %}{{ url_for('index', collection_id=current_collection, sort=sort_by, order=sort_order, page=p) }}{% endif %}" class="page-btn">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if current_page < total_pages %}
+            <a href="{% if keyword %}{{ url_for('search', keyword=keyword, sort=sort_by, order=sort_order, page=current_page+1) }}{% else %}{{ url_for('index', collection_id=current_collection, sort=sort_by, order=sort_order, page=current_page+1) }}{% endif %}" class="page-btn">下一页 ›</a>
+            <a href="{% if keyword %}{{ url_for('search', keyword=keyword, sort=sort_by, order=sort_order, page=total_pages) }}{% else %}{{ url_for('index', collection_id=current_collection, sort=sort_by, order=sort_order, page=total_pages) }}{% endif %}" class="page-btn">末页 »</a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ current_page }} / {{ total_pages }} 页</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+        <script>
+        // 保存搜索条件到本地
+        document.getElementById('saveSearchBtn').onclick = function() {
+            const form = document.getElementById('advancedSearchForm');
+            const data = {};
+            for (const el of form.elements) {
+                if (el.name) data[el.name] = el.value;
+            }
+            localStorage.setItem('advancedSearch', JSON.stringify(data));
+            alert('搜索条件已保存');
+        };
+        // 加载搜索条件
+        document.getElementById('loadSearchBtn').onclick = function() {
+            const data = localStorage.getItem('advancedSearch');
+            if (!data) { alert('无已保存的搜索条件'); return; }
+            const obj = JSON.parse(data);
+            const form = document.getElementById('advancedSearchForm');
+            for (const k in obj) {
+                if (form.elements[k]) form.elements[k].value = obj[k];
+            }
+        };
+        </script>
+    
+    <script>
+    // 搜索结果关键词高亮
+    function highlightKeyword() {
+        const keyword = '{{ keyword or "" }}';
+        if (!keyword) return;
+        
+        const cards = document.querySelectorAll('.document-card');
+        cards.forEach(card => {
+            const titleEl = card.querySelector('.card-title');
+            const summaryEl = card.querySelector('.card-summary');
+            
+            if (titleEl) {
+                titleEl.innerHTML = highlightText(titleEl.innerText, keyword);
+            }
+            if (summaryEl) {
+                summaryEl.innerHTML = highlightText(summaryEl.innerText, keyword);
+            }
+        });
+    }
+    
+    function highlightText(text, keyword) {
+        if (!keyword) return text;
+        
+        const regex = new RegExp(`(${keyword})`, 'gi');
+        return text.replace(regex, '<mark>$1</mark>');
+    }
+    
+    // 页面加载时执行高亮
+    document.addEventListener('DOMContentLoaded', highlightKeyword);
+    </script>
