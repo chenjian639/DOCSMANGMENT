@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>按收藏浏览</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>按收藏浏览</h1>
+      <div class="user-info">
+        <a href="{{ url_for('index') }}" class="btn secondary">返回列表</a>
+      </div>
+    </div>
+
+    <div class="view-switch" style="margin:12px 0;">
+      <a href="{{ url_for('collections_overview') }}" class="btn primary">收藏</a>
+      <a href="{{ url_for('categories_overview') }}" class="btn" style="margin-left:8px;">类型</a>
+      <button id="toggleViewBtn" class="btn secondary" style="margin-left:12px;">切换 图表 / 列表</button>
+    </div>
+
+    <div class="import-card">
+      <h2>收藏分布（文书数量）</h2>
+      <div class="chart-box">
+        <canvas id="colChart"></canvas>
+      </div>
+      <div style="margin-top:12px;">
+        <div id="listGrid" class="list-grid">
+          {% for c in collections %}
+            <a class="item-card item-link" href="{{ url_for('collection_detail', collection_id=c.collection_id) }}">
+              <div class="item-name">{{ c.collection_name or '未分类' }}</div>
+              <div class="item-count">{{ c.cnt }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const labels = {{ chart_data.labels|tojson }} || [];
+    const counts = {{ chart_data.counts|tojson }} || [];
+    const ctx = document.getElementById('colChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: { labels: labels, datasets: [{ label: '文书数', data: counts, backgroundColor: 'rgba(109,93,255,0.9)' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { color: '#fff', anchor: 'end', align: 'start', formatter: function(v){return v;} } } },
+      plugins: [ChartDataLabels]
+    });
+  </script>
+  <script>
+    document.getElementById('toggleViewBtn').addEventListener('click', function(){
+      const chartBox = document.querySelector('.chart-box');
+      const listGrid = document.getElementById('listGrid');
+      if (listGrid.style.display === 'none') {
+        listGrid.style.display = '';
+        chartBox.style.display = '';
+      } else {
+        listGrid.style.display = 'none';
+        chartBox.style.display = '';
+      }
+    });
+  </script>
+</body>
+</html>

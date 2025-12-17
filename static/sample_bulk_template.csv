@@ -1,0 +1,3 @@
+title,content,category,authors,org,source,collection_name,create_date
+示例文书标题,这是示例文书的内容摘要，导入时会作为 content 字段。,其他,张三;李四,示例机构,官网,默认合集,2025-12-17
+另一份示例,第二条示例记录的正文。,合同,王五,示例机构二,内部,默认合集,2025-12-01

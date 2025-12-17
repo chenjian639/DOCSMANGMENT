@@ -40,6 +40,18 @@ body {
     text-shadow: 0 2px 14px rgba(58,141,255,0.08);
 }
 
+.header-icon {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 8px;
+    color: rgba(255,255,255,0.9);
+}
+.header-icon svg {
+    width: 22px;
+    height: 22px;
+    display: inline-block;
+}
+
 .user-info {
     display: flex;
     align-items: center;
@@ -141,8 +153,8 @@ h1 {
 /* 卡片列表容器 */
 .cards-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 16px;
+    grid-template-columns: 1fr;
+    gap: 12px;
     margin-bottom: 24px;
 }
 
@@ -252,39 +264,6 @@ h1 {
     gap: 6px;
 }
 
-/* 按钮样式 */
-.btn {
-    padding: 10px 16px;
-    border: none;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #4e9bff, #6d5fff);
-    color: white;
-    font-weight: 500;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
-    text-decoration: none;
-    display: inline-block;
-}
-
-.btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(78,155,255,0.3);
-}
-
-.btn.primary {
-    background: linear-gradient(90deg, #4e9bff, #6d5fff);
-}
-
-.btn.secondary {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.1);
-    color: #a0c5ff;
-}
-
-.btn.secondary:hover {
-    background: rgba(255,255,255,0.12);
-}
 
 /* 小按钮 */
 .btn-sm {
@@ -397,57 +376,7 @@ h1 {
     font-size: 13px;
 }
 
-/* 表单样式 */
-.form-row {
-    margin-bottom: 14px;
-    display: flex;
-    flex-direction: column;
-}
 
-.form-row label {
-    margin-bottom: 6px;
-    color: #a0c5ff;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.form-control,
-input[type="text"],
-input[type="password"],
-input[type="email"],
-textarea,
-select {
-    padding: 10px 12px;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 6px;
-    background: rgba(255,255,255,0.03);
-    color: #d6e6ff;
-    font-size: 13px;
-    font-family: inherit;
-}
-
-.form-control:focus,
-input[type="text"]:focus,
-input[type="password"]:focus,
-input[type="email"]:focus,
-textarea:focus,
-select:focus {
-    outline: none;
-    border-color: rgba(78,155,255,0.5);
-    background: rgba(255,255,255,0.05);
-    box-shadow: 0 0 0 3px rgba(78,155,255,0.08);
-}
-
-textarea {
-    resize: vertical;
-    min-height: 100px;
-}
-
-.form-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 16px;
-}
 
 /* 表格样式 */
 table {
@@ -568,6 +497,49 @@ table th {
     color: #8b96a5;
     font-size: 13px;
 }
+
+/* 列表项目（收藏 / 类别）美化 */
+.list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.item-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.04);
+    color: #d6e6ff;
+    text-decoration: none;
+    transition: transform 180ms cubic-bezier(.2,.9,.3,1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.item-card .item-name {
+    font-weight: 600;
+    color: #eaf4ff;
+    font-size: 14px;
+}
+
+.item-card .item-count {
+    background: rgba(78,155,255,0.12);
+    color: #4e9bff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.item-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 36px rgba(78,155,255,0.08);
+    border-color: rgba(78,155,255,0.2);
+}
+
+.item-link { cursor: pointer; }
 
 .card-row {
     display: block;
@@ -756,6 +728,89 @@ table th {
         justify-content: flex-start;
     }
     
+
+/* 匹配高亮卡片样式 */
+.document-card.matched {
+    border-color: rgba(255,193,7,0.6);
+    box-shadow: 0 12px 36px rgba(255,193,7,0.06), 0 6px 18px rgba(0,0,0,0.25);
+    background: linear-gradient(135deg, rgba(255,243,205,0.03), rgba(255,250,230,0.01));
+}
+.document-card mark {
+    background: rgba(255,229,127,0.18);
+    color: #fff8e7;
+    padding: 0 4px;
+    border-radius: 2px;
+}
+
+/* Toast 提示样式 */
+#toast-container .toast {
+    backdrop-filter: blur(4px);
+}
+.toast-success {
+    background: linear-gradient(90deg,#4e9bff,#6d5fff);
+}
+.toast-error {
+    background: linear-gradient(90deg,#ff6b6b,#ff3b3b);
+}
+
+/* Toast 容器及消息宽度控制（顶部居中时更易读） */
+#toast-container {
+    pointer-events: none; /* 允许点击穿透页面其他元素 */
+}
+#toast-container .toast {
+    pointer-events: auto;
+    max-width: 720px;
+    width: auto;
+    display: inline-block;
+    text-align: left;
+}
+
+/* 批量导入页面样式 */
+.import-card {
+    padding: 18px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.04);
+    box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+}
+.import-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+}
+.file-input-wrapper input[type="file"] { display:none; }
+.file-btn {
+    display:inline-block;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: linear-gradient(90deg,#4e9bff,#6d5fff);
+    color: #fff;
+    font-weight:600;
+    cursor:pointer;
+    text-decoration:none;
+    margin-right:12px;
+}
+.file-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(78,155,255,0.12); }
+.file-name { font-size:13px; color:#a9c9ff; vertical-align:middle; }
+.help-text { font-size:13px; color: #9fbff8; }
+.progress-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg,#4e9bff,#6d5fff);
+    transition: width 320ms ease;
+}
+
+.form-card { padding: 18px; }
+
+/* 兼容浅色预览样式 */
+.flash { box-shadow: none; }
     .btn-sm {
         padding: 6px 10px;
         font-size: 12px;

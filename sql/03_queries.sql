@@ -11,7 +11,8 @@ SELECT
 FROM document d
 JOIN category c ON d.category_id = c.category_id
 WHERE c.category_name = '土地契约'
-  AND d.status = 1;
+  -- 注意：若你的 `document` 表没有 `status` 列，请移除以下行或按需修改为合适的过滤条件。
+  -- AND d.status = 1;
 
 
 -- =====================================================
@@ -26,7 +27,8 @@ FROM document d
 JOIN document_author da ON d.document_id = da.document_id
 JOIN author a ON da.author_id = a.author_id
 WHERE a.author_name = '林某'
-  AND d.status = 1;
+  -- 如果存在 `document_author` 联表，使用上面查询；若无联表，请先创建 `document_author(document_id, author_id)`。
+  -- AND d.status = 1;
 
 
 -- =====================================================
@@ -39,7 +41,8 @@ SELECT
     create_date
 FROM document
 WHERE content LIKE '%土地%'
-  AND status = 1;
+  -- 若需要过滤已发布的文书，请为 `document` 表添加 `status` 列并启用下面的过滤条件：
+  -- AND status = 1;
 
 
 -- =====================================================
@@ -54,7 +57,7 @@ SELECT
 FROM document d
 JOIN collection col ON d.collection_id = col.collection_id
 WHERE col.collection_name = '永泰文书'
-  AND d.status = 1;
+  -- AND d.status = 1; -- 如上说明，视实际 schema 决定是否启用
 
 
 -- =====================================================

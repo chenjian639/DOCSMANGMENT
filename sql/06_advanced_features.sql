@@ -87,8 +87,12 @@ GROUP BY col.collection_id, col.collection_name;
 -- 4) 全文索引与示例全文搜索
 -- 为 document.content 与 annotation.note_content 添加 FULLTEXT 索引（若已有则忽略）
 -- =========================
-ALTER TABLE document ADD FULLTEXT INDEX ft_document_content (content);
-ALTER TABLE annotation ADD FULLTEXT INDEX ft_annotation_note (note_content);
+-- 注意：不要在此脚本强制修改表结构以保持与 `01_create_tables.sql` 一致。
+-- `01_create_tables.sql` 中已经为 `document.content` 与 `annotation.note_content` 定义了 FULLTEXT 索引。
+-- 如果你的库中确实缺失索引，请在数据库管理员确认后单独运行对应的 ALTER 语句：
+-- ALTER TABLE document ADD FULLTEXT INDEX ft_document_content (content);
+-- ALTER TABLE annotation ADD FULLTEXT INDEX ft_annotation_note (note_content);
+-- 上述 ALTER 将修改表结构；本文件默认不执行以避免意外更改。
 
 -- 示例全文搜索：
 -- SELECT d.document_id, d.title, MATCH(d.content) AGAINST('土地' IN NATURAL LANGUAGE MODE) AS score

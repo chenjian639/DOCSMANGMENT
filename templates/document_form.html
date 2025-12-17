@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if is_edit %}编辑{% else %}新增{% endif %}文书 - 永泰文书管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/form-compact.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+    /* 内联样式 - 确保立即生效 */
+    .compact-form-page {
+        max-width: 680px !important;
+        margin: 40px auto !important;
+        padding: 32px 40px !important;
+        background: rgba(15, 23, 42, 0.85) !important;
+        backdrop-filter: blur(20px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 12px !important;
+        box-shadow: 
+            0 20px 60px rgba(0, 0, 0, 0.4),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    }
+    
+    .compact-header {
+        text-align: center !important;
+        margin-bottom: 32px !important;
+        padding-bottom: 20px !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+    
+    .compact-header h1 {
+        font-size: 24px !important;
+        margin: 0 0 8px 0 !important;
+        color: #eaf4ff !important;
+        font-weight: 600 !important;
+    }
+    
+    .compact-header .subtitle {
+        color: #a0c5ff !important;
+        font-size: 14px !important;
+        opacity: 0.8 !important;
+    }
+    
+    .back-btn {
+        position: absolute !important;
+        top: 32px !important;
+        left: 32px !important;
+        color: #8ab4ff !important;
+        text-decoration: none !important;
+        font-size: 14px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        padding: 6px 12px !important;
+        border-radius: 6px !important;
+        transition: all 0.2s ease !important;
+    }
+    
+    .back-btn:hover {
+        background: rgba(78, 155, 255, 0.1) !important;
+        color: #4e9bff !important;
+    }
+    
+    /* 保证字段一致性 */
+    .form-field {
+        margin-bottom: 20px;
+    }
+    
+    .text-input, .select-input, .date-input, .textarea-input {
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    
+    .title-input {
+        padding: 14px 16px !important;
+    }
+    
+    .textarea-input {
+        min-height: 160px !important;
+    }
+    /* 文书图像预览固定容器 */
+    .image-preview-wrap {
+        width: 100%;
+        height: 240px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #0b1220;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 8px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .image-preview {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+    /* 上传控件样式 */
+    .upload-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+    }
+    .file-btn {
+        display: inline-block;
+        background: linear-gradient(180deg,#3b73ff,#2865ea);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        box-shadow: 0 4px 12px rgba(43,80,180,0.18);
+    }
+    /* 隐藏原生文件输入，使用自定义按钮 */
+    #image_file { display: none; }
+    .file-name {
+        color: #cfe3ff;
+        font-size: 14px;
+        max-width: 420px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .hint-muted {
+        color: #93a7c9;
+        font-size: 13px;
+        margin-top: 8px;
+    }
+    </style>
+</head>
+<body class="bg-orbit">
+    <div class="container compact-form-page">
+        <a href="{{ url_for('index') }}" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+            返回列表
+        </a>
+        
+        <div class="compact-header">
+            <h1>{% if is_edit %}编辑文书{% else %}新增文书{% endif %}</h1>
+            <div class="subtitle">{% if is_edit %}修改以下文书信息{% else %}请填写以下文书信息{% endif %}</div>
+        </div>
+
+        <form id="documentForm" class="compact-form" method="POST" enctype="multipart/form-data">
+            <!-- 收藏名称 -->
+            <div class="form-field">
+                <label for="collection" class="field-label">
+                    <span class="label-text">收藏名称</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <input id="collection" name="collection" type="text" 
+                           class="text-input" 
+                           placeholder="请输入收藏名称" 
+                           value="{{ collection_value or '' }}"
+                           required>
+                    <div class="field-hint">请手动输入收藏名称</div>
+                </div>
+            </div>
+
+            <!-- 文书类别 -->
+            <div class="form-field">
+                <label for="category_id" class="field-label">
+                    <span class="label-text">文书类别</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <select id="category_id" name="category_id" class="select-input" required>
+                        <option value="">请选择文书类别</option>
+                        {% for c in categories %}
+                            <option value="{{ c.category_name }}" {% if is_edit and document and (c.category_id and c.category_id == document.category_id) or (document.category_name and document.category_name==c.category_name) %}selected{% endif %}>{{ c.category_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <i class="fas fa-chevron-down select-icon"></i>
+                </div>
+            </div>
+
+            <!-- 文书标题 -->
+            <div class="form-field">
+                <label for="title" class="field-label">
+                    <span class="label-text">文书标题</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <input id="title" name="title" type="text" 
+                           class="text-input title-input"
+                           placeholder="请输入文书标题" 
+                           value="{{ document.title if document else '' }}"
+                           required>
+                </div>
+            </div>
+
+            <!-- 文书内容 -->
+            <div class="form-field">
+                <label for="content" class="field-label">
+                    <span class="label-text">文书内容</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <textarea id="content" name="content" 
+                              class="textarea-input"
+                              placeholder="请输入文书内容或摘要..."
+                              rows="6"
+                              required>{{ document.content if document else '' }}</textarea>
+                    <div class="textarea-footer">
+                        <span class="char-count">{% if document and document.content %}{{ document.content|length }}{% else %}0{% endif %}</span>
+                        <span> / 5000 字</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 创建日期 -->
+            <div class="form-field">
+                <label for="create_date" class="field-label">
+                    <span class="label-text">创建日期</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <input id="create_date" name="create_date" type="date" 
+                           class="date-input"
+                           value="{{ document.create_date if document else '' }}"
+                           required>
+                    <i class="fas fa-calendar-alt date-icon"></i>
+                </div>
+            </div>
+
+            <!-- 来源信息 -->
+            <div class="form-field">
+                <label for="source" class="field-label">
+                    <span class="label-text">来源信息</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <input id="source" name="source" type="text" 
+                           class="text-input"
+                           placeholder="请输入来源名称（可为空）" 
+                           value="{{ source_value or '' }}">
+                </div>
+            </div>
+
+            <!-- 保管机构 -->
+            <div class="form-field">
+                <label for="org_id" class="field-label">
+                    <span class="label-text">保管机构</span>
+                    <span class="required-mark">*</span>
+                </label>
+                <div class="input-container">
+                    <input id="org_id" name="org_id" type="text" 
+                           class="text-input"
+                           placeholder="请输入保管机构名称（可为空）" 
+                           value="{{ org_value if org_value is defined else (document.org_id if document else '') }}">
+                </div>
+            </div>
+
+            <!-- 机构地址 已移除，保留机构名称和电话 -->
+
+            <!-- 机构地址 -->
+            <div class="form-field">
+                <label for="org_address" class="field-label">
+                    <span class="label-text">机构地址</span>
+                </label>
+                <div class="input-container">
+                    <input id="org_address" name="org_address" type="text"
+                           class="text-input"
+                           placeholder="机构地址（可为空）"
+                           value="{{ org_address_value if org_address_value is defined else '' }}">
+                </div>
+            </div>
+
+            <!-- 机构电话 -->
+            <div class="form-field">
+                <label for="org_phone" class="field-label">
+                    <span class="label-text">机构电话</span>
+                </label>
+                <div class="input-container">
+                    <input id="org_phone" name="org_phone" type="text"
+                           class="text-input"
+                           placeholder="机构联系电话（可为空）"
+                           value="{{ org_phone_value if org_phone_value is defined else '' }}">
+                </div>
+            </div>
+
+            <!-- 文书图像（URL 或 本地路径） -->
+            <div class="form-field">
+                <label for="image_file" class="field-label">
+                    <span class="label-text">文书图像</span>
+                </label>
+                <div class="input-container">
+                    <div style="margin-top:8px">
+                        <label class="label-text">图像描述（可选）</label>
+                        <input id="image_desc" name="image_desc" type="text" class="text-input" placeholder="为图像添加简短描述，如：封面图、扫描件等" style="margin-bottom:6px" value="{{ image_desc_value if image_desc_value is defined else '' }}">
+                        <div class="upload-row">
+                            <label class="file-btn" for="image_file">选择图片</label>
+                            <input id="image_file" name="image_file" type="file" accept="image/*">
+                            <div class="file-name" id="selectedFileName">{{ '' }}</div>
+                        </div>
+                    </div>
+                    <div class="image-preview-wrap" style="display: {{ 'block' if image_value else 'none' }};">
+                        {% if image_value %}
+                            <img src="{{ image_value }}" alt="文书图像预览" class="image-preview">
+                        {% endif %}
+                    </div>
+                    <div class="field-hint">仅支持本地上传图片，选择后会显示预览（可为空）。如需外部链接请先下载并上传。</div>
+                </div>
+            </div>
+
+            <!-- 表单操作按钮 -->
+            <div class="form-actions">
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-save"></i>
+                    {% if is_edit %}更新文书{% else %}保存文书{% endif %}
+                </button>
+                <button type="reset" class="reset-btn">
+                    <i class="fas fa-undo"></i>
+                    重置表单
+                </button>
+                <a href="{{ url_for('index') }}" class="cancel-btn">
+                    <i class="fas fa-times"></i>
+                    取消返回
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const isEdit = {% if is_edit %}true{% else %}false{% endif %};
+        const form = document.getElementById('documentForm');
+        const contentTextarea = document.getElementById('content');
+        const charCount = document.querySelector('.char-count');
+        
+        // 字符计数器
+        contentTextarea.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+            if (this.value.length > 5000) {
+                charCount.style.color = '#ff4757';
+                contentTextarea.classList.add('over-limit');
+            } else {
+                charCount.style.color = '#4e9bff';
+                contentTextarea.classList.remove('over-limit');
+            }
+        });
+        
+        // 如果是新增，设置今天为默认日期
+        if (!isEdit && !document.getElementById('create_date').value) {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('create_date').value = today;
+        }
+        
+        // 表单验证
+        const inputs = form.querySelectorAll('input, textarea, select');
+        
+        inputs.forEach(input => {
+            input.addEventListener('blur', function() {
+                if (this.required && !this.value.trim()) {
+                    this.classList.add('invalid');
+                } else {
+                    this.classList.remove('invalid');
+                }
+            });
+            
+            input.addEventListener('input', function() {
+                this.classList.remove('invalid');
+            });
+        });
+        
+        // 表单提交
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            let isValid = true;
+            inputs.forEach(input => {
+                if (input.required && !input.value.trim()) {
+                    input.classList.add('invalid');
+                    isValid = false;
+                }
+            });
+            
+            if (contentTextarea.value.length > 5000) {
+                contentTextarea.classList.add('invalid');
+                isValid = false;
+            }
+            
+            if (isValid) {
+                const submitBtn = form.querySelector('.submit-btn');
+                const originalHTML = submitBtn.innerHTML;
+                
+                // 显示加载状态
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + 
+                    (isEdit ? '更新中...' : '保存中...');
+                submitBtn.disabled = true;
+                
+                // 构建提交URL和参数
+                const formData = new FormData(form);
+                const actionUrl = isEdit ? 
+                    '{{ url_for("edit_document", document_id=document.document_id) if is_edit and document else "" }}' : 
+                    '{{ url_for("add_document") }}';
+                
+                axios.post(actionUrl, formData)
+                    .then(function(response) {
+                        if (response.data.status === 'success') {
+                            showSuccessMessage(
+                                isEdit ? '更新成功！' : '保存成功！',
+                                isEdit ? '文书已成功更新' : '文书已成功添加到系统'
+                            );
+                            
+                            // 3秒后跳转到列表页
+                            setTimeout(() => {
+                                window.location.href = '{{ url_for("index") }}';
+                            }, 2000);
+                        } else {
+                            alert('操作失败: ' + (response.data.msg || '未知错误'));
+                            submitBtn.innerHTML = originalHTML;
+                            submitBtn.disabled = false;
+                        }
+                    })
+                    .catch(function(error) {
+                        console.error('提交错误:', error);
+                        alert('提交过程中发生错误，请稍后重试');
+                        submitBtn.innerHTML = originalHTML;
+                        submitBtn.disabled = false;
+                    });
+            }
+        });
+
+        // 图片文件选择预览
+        const imageFileInput = document.getElementById('image_file');
+        const imagePreview = document.querySelector('.image-preview');
+        const imagePreviewWrap = document.querySelector('.image-preview-wrap');
+        if (imageFileInput) {
+            imageFileInput.addEventListener('change', function() {
+                const f = this.files && this.files[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    if (imagePreview) {
+                        imagePreview.src = ev.target.result;
+                        if (imagePreviewWrap) imagePreviewWrap.style.display = 'block';
+                    } else if (imagePreviewWrap) {
+                        const img = document.createElement('img');
+                        img.className = 'image-preview';
+                        img.src = ev.target.result;
+                        imagePreviewWrap.appendChild(img);
+                        imagePreviewWrap.style.display = 'block';
+                    }
+                };
+                reader.readAsDataURL(f);
+            });
+            // 显示所选文件名
+            const fileNameSpan = document.getElementById('selectedFileName');
+            imageFileInput.addEventListener('change', function() {
+                const f = this.files && this.files[0];
+                if (fileNameSpan) fileNameSpan.textContent = f ? f.name : '';
+            });
+        }
+    });
+    
+    function showSuccessMessage(title, desc) {
+        const successDiv = document.createElement('div');
+        successDiv.className = 'success-notification';
+        successDiv.innerHTML = `
+            <div class="success-icon">
+                <i class="fas fa-check"></i>
+            </div>
+            <div class="success-text">
+                <div class="success-title">${title}</div>
+                <div class="success-desc">${desc}</div>
+            </div>
+        `;
+        
+        document.body.appendChild(successDiv);
+        
+        // 显示动画
+        setTimeout(() => {
+            successDiv.classList.add('show');
+        }, 10);
+        
+        // 3秒后消失
+        setTimeout(() => {
+            successDiv.classList.remove('show');
+            setTimeout(() => {
+                successDiv.remove();
+            }, 300);
+        }, 2000);
+    }
+    </script>
+</body>
+</html>

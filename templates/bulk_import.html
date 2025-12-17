@@ -1,0 +1,104 @@
+{# Bulk import upload page #}
+<!doctype html>
+<html lang="zh-cn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>批量导入文书</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+  </head>
+  <body>
+    <div class="container">
+      <div class="form-page">
+        <div class="form-header">
+          <h1>批量导入文书</h1>
+          <div class="muted">支持 Excel (.xlsx/.xls)、CSV、JSON</div>
+        </div>
+
+        <div class="import-card form-card">
+          <div class="import-header">
+            <strong>上传文件</strong>
+            <a class="muted" href="/static/sample_bulk_template.csv" download>下载示例模板</a>
+          </div>
+          <form id="import-form" method="post" enctype="multipart/form-data" action="/bulk_import">
+            <div class="form-row">
+              <label for="file">选择文件 (Excel, CSV 或 JSON)</label>
+              <div class="file-input-wrapper">
+                <span id="file-name" class="file-name muted">未选择文件</span>
+                <input type="file" id="file" name="file" accept=".xlsx,.xls,.csv,.json" required style="display:none;">
+              </div>
+              <div class="help-text muted">单次导入建议不超过 5000 条；较大文件请使用后台处理或分批上传。</div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="uploadBtn" class="btn">上传并导入</button>
+              <a href="/" class="btn secondary">返回</a>
+            </div>
+          </form>
+
+          <div id="result" style="margin-top:12px"></div>
+          <div id="progress" style="margin-top:8px; display:none;">
+            <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+    (function(){
+      const form = document.getElementById('import-form');
+      const resDiv = document.getElementById('result');
+      const progressWrap = document.getElementById('progress');
+      const fill = document.querySelector('.progress-fill');
+      const uploadBtn = document.getElementById('uploadBtn');
+
+      function setProgress(p){
+        if(!fill) return;
+        fill.style.width = Math.min(100, Math.max(0, p)) + '%';
+      }
+
+      const fileNameSpan = document.getElementById('file-name');
+      const fileInputEl = document.getElementById('file');
+      fileInputEl && fileInputEl.addEventListener('change', function(){
+        const f = fileInputEl.files[0];
+        fileNameSpan && (fileNameSpan.textContent = f ? f.name : '未选择文件');
+      });
+
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const fileInput = document.getElementById('file');
+        const f = fileInput.files[0];
+        if(!f){ resDiv.innerHTML = '<div class="flash">请选择文件后再上传</div>'; return; }
+
+        const fd = new FormData(); fd.append('file', f);
+        resDiv.innerHTML = '';
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = '上传中…';
+        progressWrap.style.display = 'block';
+        setProgress(10);
+
+        fetch('/bulk_import', { method: 'POST', body: fd })
+          .then(async r => {
+            setProgress(60);
+            const j = await r.json().catch(()=>({status:'fail', output:'无法解析返回结果'}));
+            setProgress(90);
+            if(j.status === 'success'){
+              resDiv.innerHTML = '<div class="flash">导入命令已提交</div><pre style="white-space:pre-wrap; color:#cfe8ff; background:rgba(0,0,0,0.08); padding:8px; border-radius:6px; margin-top:8px;">'+(j.output||'')+'</pre>';
+            } else {
+              resDiv.innerHTML = '<div class="flash" style="background:linear-gradient(90deg,#ff7b7b,#ff5a5a);">导入失败</div><pre style="white-space:pre-wrap; color:#ffd6d6; background:rgba(0,0,0,0.06); padding:8px; border-radius:6px; margin-top:8px;">'+(j.output||j.msg||'未知错误')+'</pre>';
+            }
+            setProgress(100);
+          })
+          .catch(err => {
+            resDiv.innerHTML = '<div class="flash" style="background:linear-gradient(90deg,#ff7b7b,#ff5a5a);">上传出错：'+(err.message||err)+'</div>';
+            setProgress(0);
+          })
+          .finally(()=>{
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = '上传并导入';
+            setTimeout(()=>{ progressWrap.style.display='none'; setProgress(0); }, 1200);
+          });
+      });
+    })();
+    </script>
+  </body>
+</html>

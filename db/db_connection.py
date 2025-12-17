@@ -1,5 +1,6 @@
 # db/db_connection.py
 import mysql.connector
+import os
 from mysql.connector import pooling
 import logging
 
@@ -29,6 +30,49 @@ class DatabaseConnection:
             cursor.close()
             conn.close()
 
+    def ensure_org(self, org_name, org_address=None, phone=None):
+        """
+        确保机构存在：若存在则返回 org_id，并根据提供的 address/phone 更新该机构；
+        若不存在则创建并写入可用的 address/phone。
+        """
+        if not org_name:
+            return None
+        try:
+            org_id = self.get_org_by_name(org_name)
+        except Exception:
+            org_id = None
+
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        try:
+            if not org_id:
+                sql = "INSERT INTO organization (org_name, org_address, phone) VALUES (%s, %s, %s)"
+                cursor.execute(sql, (org_name, org_address, phone))
+                conn.commit()
+                return cursor.lastrowid
+            # 已存在则根据提供的字段更新
+            updates = []
+            params = []
+            if org_address is not None:
+                updates.append('org_address=%s')
+                params.append(org_address)
+            if phone is not None:
+                updates.append('phone=%s')
+                params.append(phone)
+            if updates:
+                params.append(org_id)
+                sql = 'UPDATE organization SET ' + ', '.join(updates) + ' WHERE org_id=%s'
+                cursor.execute(sql, tuple(params))
+                conn.commit()
+            return org_id
+        except mysql.connector.Error as e:
+            conn.rollback()
+            logging.error(f"ensure_org 失败: {e}")
+            raise
+        finally:
+            cursor.close()
+            conn.close()
+
     def __init__(self, host, user, password, database, pool_size=5):
         """
         初始化 MySQL 连接池
@@ -46,6 +90,33 @@ class DatabaseConnection:
                 collation='utf8mb4_0900_ai_ci'
             )
             logging.info("MySQL连接池创建成功")
+            # 检测 document 表是否包含 status 列，缓存结果以避免在查询时触发错误日志
+            try:
+                conn = self.get_connection()
+                cur = conn.cursor()
+                cur.execute("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=%s AND table_name='document' AND column_name='status'", (database,))
+                r = cur.fetchone()
+                self.has_status = bool(r and r[0])
+                cur.close()
+                conn.close()
+                logging.info(f"document.status 列存在: {self.has_status}")
+            except Exception:
+                # 如果检测失败，默认启用 status 以兼容旧逻辑（后续查询有回退）
+                self.has_status = True
+            # 检测 operation_log 是否包含 document_title 与 username 列
+            try:
+                conn = self.get_connection()
+                cur = conn.cursor()
+                cur.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='operation_log'", (database,))
+                cols = [r[0] for r in cur.fetchall()] if cur.with_rows else []
+                self.oplog_has_title = 'title' in cols
+                self.oplog_has_username = 'username' in cols
+                cur.close()
+                conn.close()
+                logging.info(f"operation_log columns - title: {self.oplog_has_title}, username: {self.oplog_has_username}")
+            except Exception:
+                self.oplog_has_title = False
+                self.oplog_has_username = False
         except mysql.connector.Error as e:
             logging.error(f"连接池创建失败: {e}")
             raise
@@ -95,9 +166,59 @@ class DatabaseConnection:
             conn.close()
 
     def delete_document(self, document_id: int):
-        # 逻辑删除
-        sql = "UPDATE document SET status=0 WHERE document_id=%s"
-        self.execute_query(sql, (document_id,), commit=True)
+        """
+        删除文书：
+        - 优先做逻辑删除（将 `status` 置为 0）以保留关联记录。
+        - 若数据库不包含 `status` 列（旧表结构），则在一个事务中先删除所有关联子表的行（兼容有/无交叉表的情况），
+          再物理删除主表，避免外键约束阻塞删除操作。
+        """
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        try:
+            # 如果检测到存在 status 列，尝试逻辑删除
+            if getattr(self, 'has_status', True):
+                try:
+                    cursor.execute("UPDATE document SET status=0 WHERE document_id=%s", (document_id,))
+                    conn.commit()
+                    return
+                except mysql.connector.Error as e:
+                    # 如果是 Unknown column，回退到物理删除流程；否则抛出
+                    if not (isinstance(e, mysql.connector.errors.ProgrammingError) and 'Unknown column' in str(e)):
+                        conn.rollback()
+                        logging.error(f"逻辑删除失败: {e}")
+                        raise
+                    # 否则继续到物理删除分支
+
+            # 物理删除分支：先删除可能的子表数据，兼容各种 schema
+            try:
+                cursor.execute("DELETE FROM document_author WHERE document_id=%s", (document_id,))
+            except Exception:
+                pass
+            try:
+                cursor.execute("DELETE FROM author WHERE document_id=%s", (document_id,))
+            except Exception:
+                pass
+            try:
+                cursor.execute("DELETE FROM annotation WHERE document_id=%s", (document_id,))
+            except Exception:
+                pass
+            try:
+                cursor.execute("DELETE FROM image WHERE document_id=%s", (document_id,))
+            except Exception:
+                pass
+            # 保留 operation_log 以便审计；不要在删除文书时清除日志（若需要清理请在 DB 层单独处理）
+
+            # 最后删除主表行
+            cursor.execute("DELETE FROM document WHERE document_id=%s", (document_id,))
+            conn.commit()
+            logging.info(f"已物理删除 document_id={document_id}（已清理关联子表）")
+        except mysql.connector.Error as e:
+            conn.rollback()
+            logging.error(f"删除文书失败: {e}")
+            raise
+        finally:
+            cursor.close()
+            conn.close()
 
     def fetch_document(self, document_id: int):
         sql = "SELECT * FROM document WHERE document_id=%s"
@@ -181,18 +302,31 @@ class DatabaseConnection:
 
     def add_document_author(self, document_id: int, author_id: int):
         sql = "INSERT INTO document_author (document_id, author_id) VALUES (%s, %s)"
-        self.execute_query(sql, (document_id, author_id), commit=True)
+        try:
+            self.execute_query(sql, (document_id, author_id), commit=True)
+        except mysql.connector.Error as e:
+            # 如果 document_author 表不存在或无法写入，忽略该关联（保持向后兼容）
+            logging.info(f"无法插入 document_author 关联，可能表不存在: {e}")
 
     def remove_document_author(self, document_id: int, author_id: int):
         sql = "DELETE FROM document_author WHERE document_id=%s AND author_id=%s"
-        self.execute_query(sql, (document_id, author_id), commit=True)
+        try:
+            self.execute_query(sql, (document_id, author_id), commit=True)
+        except mysql.connector.Error as e:
+            logging.info(f"无法删除 document_author 关联，可能表不存在: {e}")
 
     def fetch_document_authors(self, document_id: int):
-        sql = """SELECT a.* 
-                 FROM author a 
-                 JOIN document_author da ON a.author_id = da.author_id 
-                 WHERE da.document_id=%s"""
-        return self.execute_query(sql, (document_id,))
+        # 兼容没有 document_author 交叉表的情形：作者直接记录在 author 表中（包含 document_id 字段）
+        try:
+            sql = "SELECT * FROM author WHERE document_id=%s ORDER BY author_name"
+            return self.execute_query(sql, (document_id,))
+        except mysql.connector.Error:
+            # 回退到旧的连接查询（如果交叉表存在）
+            sql = """SELECT a.* 
+                     FROM author a 
+                     JOIN document_author da ON a.author_id = da.author_id 
+                     WHERE da.document_id=%s"""
+            return self.execute_query(sql, (document_id,))
 
     # ------------------- 注释 Annotation -------------------
 
@@ -246,16 +380,27 @@ class DatabaseConnection:
 
     # ------------------- 操作日志 Operation_Log -------------------
 
-    def insert_operation_log(self, document_id, user_id, operation_type, operation_desc=None):
+    def insert_operation_log(self, document_id, user_id, operation_type, operation_desc=None, title=None, username=None):
+        """
+        插入操作日志：会根据 operation_log 表的列动态选择要写入的字段（向后兼容）。
+        如果数据库不包含 `document_title` / `username` 列，则只写入传统字段。
+        """
         conn = self.get_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         try:
-            sql = """
-                INSERT INTO operation_log 
-                (document_id, user_id, operation_type, operation_desc)
-                VALUES (%s, %s, %s, %s)
-            """
-            cursor.execute(sql, (document_id, user_id, operation_type, operation_desc))
+            cols = ['document_id', 'user_id', 'operation_type', 'operation_desc']
+            vals = [document_id, user_id, operation_type, operation_desc]
+            if getattr(self, 'oplog_has_title', False):
+                cols.append('title')
+                vals.append(title)
+            if getattr(self, 'oplog_has_username', False):
+                cols.append('username')
+                vals.append(username)
+
+            cols_sql = ', '.join(cols)
+            placeholders = ', '.join(['%s'] * len(vals))
+            sql = f"INSERT INTO operation_log ({cols_sql}) VALUES ({placeholders})"
+            cursor.execute(sql, tuple(vals))
             conn.commit()
         except mysql.connector.Error as e:
             conn.rollback()
@@ -269,10 +414,10 @@ class DatabaseConnection:
 # 全局创建连接实例
 def create_db_connection():
     config = {
-        'host': 'localhost',
-        'user': 'root',
-        'password': '13374285',
-        'database': 'yongtai_docs'
+        'host': os.environ.get('MYSQL_HOST', '10.7.219.67'),
+        'user': os.environ.get('MYSQL_USER', 'paper_user'),
+        'password': os.environ.get('MYSQL_PASSWORD', 'UserPassword123!'),
+        'database': os.environ.get('MYSQL_DB', 'yongtai_docs')
     }
     return DatabaseConnection(**config)
 

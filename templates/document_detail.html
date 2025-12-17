@@ -5,36 +5,85 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>文书详情</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+    /* 详情页图像与机构信息样式 */
+    .detail-image-section {
+        margin-top: 18px;
+        margin-bottom: 18px;
+    }
+    .image-desc {
+        color: #a8c1ff;
+        margin-bottom: 8px;
+    }
+    .detail-label {
+        font-weight: 600;
+        color: #9fbfff;
+        margin-top: 6px;
+        margin-bottom: 4px;
+    }
+    .detail-image-container {
+        width: 100%;
+        max-width: 760px;
+        height: 360px;
+        background: #0b1220;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+        margin-bottom: 10px;
+    }
+    .detail-image-container img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+    .org-info-line {
+        margin: 6px 0;
+        color: #d6e6ff;
+    }
+    </style>
 </head>
 <body class="bg-orbit">
     <div class="container">
-        <!-- 进度条展示区 -->
-        <div style="margin: 18px 0 28px 0;">
-            <div style="font-size:15px;color:#a0c5ff;margin-bottom:6px;">功能开发进度</div>
-            <div style="background:#23304a;border-radius:8px;overflow:hidden;height:22px;box-shadow:0 2px 8px #0002;">
-                <div style="width:66%;background:linear-gradient(90deg,#4e9bff,#6d5fff);height:100%;transition:width 0.5s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;">
-                    2 / 3 已完成
-                </div>
-            </div>
-            <ul style="margin:10px 0 0 0;padding-left:18px;font-size:13px;color:#a0c5ff;">
-                <li>注释列表独立展示、可排序 <span style="color:#4e9bff;">✔</span></li>
-                <li>支持添加、删除、编辑注释（含权限） <span style="color:#4e9bff;">✔</span></li>
-                <li>文书历史版本/更新日志展示 <span style="color:#ffb84e;">进行中</span></li>
-            </ul>
-        </div>
+        <!-- 进度条已移除 -->
         <div class="header-bar">
             <h1>{{ document.title }}</h1>
             <a href="{{ url_for('index') }}" class="btn-text">← 返回列表</a>
         </div>
         <div class="doc-meta">
-            <span>类别：{{ document.category_name }}</span>
-            <span>收藏：{{ document.collection_name }}</span>
-            <span>作者：{% for a in authors %}{{ a.author_name }}{% if not loop.last %}，{% endif %}{% endfor %}</span>
-            <span>创建日期：{{ document.create_date }}</span>
+            <div class="meta-line">作者：{% for a in authors %}{{ a.author_name }}{% if not loop.last %}，{% endif %}{% else %}—{% endfor %}</div>
+            <div class="meta-line">机构：{{ document.org_name or '—' }}</div>
+            <div class="meta-line">收藏：{{ document.collection_name or '未收藏' }}</div>
+            <div class="meta-line">类别：{{ document.category_name or '其他' }}</div>
+            <div class="meta-line">创建日期：{{ document.create_date }}</div>
         </div>
         <div class="doc-content">
-            <h3>内容</h3>
+            <h3>文书内容</h3>
+            <div class="detail-label">文书内容：</div>
             <div>{{ document.content }}</div>
+        </div>
+        <!-- 文书图像与机构信息（按行显示） -->
+        <div class="detail-image-section">
+            <h3>文书图像</h3>
+            {% if image_url %}
+            <div class="detail-image-container">
+                <img src="{{ image_url }}" alt="文书图像">
+            </div>
+            {% else %}
+            <div class="detail-image-container"><div style="color:#7e8aa6">暂无图像</div></div>
+            {% endif %}
+
+            <div class="detail-label">图像描述：</div>
+            <div class="image-desc">{{ image_desc or '—' }}</div>
+
+            <div class="detail-label">机构地址：</div>
+            <div class="org-info-line">{{ org_address or '—' }}</div>
+
+            <div class="detail-label">机构电话：</div>
+            <div class="org-info-line">{{ org_phone or '—' }}</div>
         </div>
         <hr>
         <div class="doc-annotations">

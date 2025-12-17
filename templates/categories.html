@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>按类别浏览</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>按类别浏览</h1>
+      <div class="user-info">
+        <a href="{{ url_for('index') }}" class="btn secondary">返回列表</a>
+      </div>
+    </div>
+
+    <div class="view-switch" style="margin:12px 0;">
+      <a href="{{ url_for('collections_overview') }}" class="btn">收藏</a>
+      <a href="{{ url_for('categories_overview') }}" class="btn primary" style="margin-left:8px;">类型</a>
+      <button id="toggleViewBtn" class="btn secondary" style="margin-left:12px;">切换 图表 / 列表</button>
+    </div>
+
+    <div class="import-card">
+      <h2>类别分布（文书数量）</h2>
+      <div class="chart-box">
+        <canvas id="catChart"></canvas>
+      </div>
+      <div style="margin-top:12px;">
+        <div id="listGrid" class="list-grid">
+          {% for c in categories %}
+            <a class="item-card item-link" href="{{ url_for('category_detail', category_id=c.category_id) }}">
+              <div class="item-name">{{ c.category_name or '未分类' }}</div>
+              <div class="item-count">{{ c.cnt }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const labels = {{ chart_data.labels|tojson }} || [];
+    const counts = {{ chart_data.counts|tojson }} || [];
+    const ctx = document.getElementById('catChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: '文书数', data: counts, backgroundColor: 'rgba(78,155,255,0.85)' }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { datalabels: { color: '#fff', anchor: 'end', align: 'start', formatter: function(v){return v;} } }
+      },
+      plugins: [ChartDataLabels]
+    });
+  </script>
+  <script>
+    // 切换图表/列表显示
+    document.getElementById('toggleViewBtn').addEventListener('click', function(){
+      const chartBox = document.querySelector('.chart-box');
+      const listGrid = document.getElementById('listGrid');
+      if (chartBox.style.display === 'none') {
+        chartBox.style.display = '';
+        listGrid.style.display = '';
+      } else {
+        // 隐藏列表只显示图表，或切换到列表仅显示列表
+        if (listGrid.style.display === 'none') {
+          listGrid.style.display = '';
+          chartBox.style.display = 'none';
+        } else {
+          listGrid.style.display = 'none';
+          chartBox.style.display = '';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

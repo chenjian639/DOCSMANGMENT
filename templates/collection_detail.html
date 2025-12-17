@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>收藏：{{ collection_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>收藏：{{ collection_name }}</h1>
+      <div class="user-info">
+        <a href="{{ url_for('collections_overview') }}" class="btn secondary">返回收藏列表</a>
+      </div>
+    </div>
+
+    <div class="view-switch" style="margin:12px 0;">
+      <a href="{{ url_for('collections_overview') }}" class="btn primary">收藏</a>
+      <a href="{{ url_for('categories_overview') }}" class="btn" style="margin-left:8px;">类型</a>
+      <button id="toggleViewBtn" class="btn secondary" style="margin-left:12px;">切换 图表 / 列表</button>
+    </div>
+
+    <div class="import-card">
+      <h2>最近月份文书趋势</h2>
+      <div class="chart-box">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <h3 style="margin-top:14px">文书列表（共 {{ total_count }} 条）</h3>
+
+      <div id="listGrid" class="cards-container">
+        {% for d in documents %}
+        <div class="document-card" id="doc-{{ d.document_id }}" onclick="window.location='{{ url_for('document_detail', document_id=d.document_id) }}'" style="cursor:pointer;">
+          <div class="card-header">
+            <div class="card-meta">
+              <span class="badge badge-collection">{{ d.collection_name or '未分类' }}</span>
+              <span class="badge badge-category">{{ d.category_name or '其他' }}</span>
+              <span class="badge badge-source">{{ d.source_name or '未知' }}</span>
+            </div>
+            <div class="card-date">{{ d.create_date }}</div>
+          </div>
+          <div class="card-content">
+            <h3 class="card-title">{{ d.title }}</h3>
+            <p class="card-summary">{{ d.content[:100] }}{% if d.content|length > 100 %}...{% endif %}</p>
+          </div>
+          <div class="card-footer">
+            <div class="card-info"><small>组织：{{ d.org_name or '—' }}</small></div>
+            <div class="card-actions">
+              <a href="{{ url_for('edit_document', document_id=d.document_id) }}" class="btn-sm btn-edit" onclick="event.stopPropagation();">编辑</a>
+              <button onclick="event.stopPropagation();deleteDocument({{ d.document_id }})" class="btn-sm btn-delete">删除</button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+          {% if total_pages and total_pages > 1 %}
+          <div class="pagination" style="margin-top:12px;">
+          {% if current_page > 1 %}
+          <a href="{{ url_for('collection_detail', collection_id=collection_id, page=1) }}" class="page-btn">« 首页</a>
+          <a href="{{ url_for('collection_detail', collection_id=collection_id, page=current_page-1) }}" class="page-btn">‹ 上一页</a>
+          {% endif %}
+
+            {% set start_page = current_page - 2 %}
+            {% if start_page < 1 %}
+              {% set start_page = 1 %}
+            {% endif %}
+            {% set end_page = current_page + 2 %}
+            {% if end_page > total_pages %}
+              {% set end_page = total_pages %}
+            {% endif %}
+
+            {% for p in range(start_page, end_page + 1) %}
+              {% if p == current_page %}
+              <span class="page-btn active">{{ p }}</span>
+              {% else %}
+              <a href="{{ url_for('collection_detail', collection_id=collection_id, page=p) }}" class="page-btn">{{ p }}</a>
+              {% endif %}
+            {% endfor %}
+
+            {% if current_page < total_pages %}
+            <a href="{{ url_for('collection_detail', collection_id=collection_id, page=current_page+1) }}" class="page-btn">下一页 ›</a>
+            <a href="{{ url_for('collection_detail', collection_id=collection_id, page=total_pages) }}" class="page-btn">末页 »</a>
+            {% endif %}
+            
+            <span class="page-info">第 {{ current_page }} 页，共 {{ total_pages }} 页</span>
+          </div>
+          {% endif %}
+
+    </div>
+  </div>
+
+  <script>
+    const labels = {{ chart_data.labels|tojson }} || [];
+    const data = {{ chart_data.data|tojson }} || [];
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctx, { type: 'line', data: { labels: labels, datasets: [{ label: '每月文书数', data: data, borderColor: '#6d5fff', backgroundColor: 'rgba(109,93,255,0.12)', fill: true }] }, options: { responsive:true, maintainAspectRatio:false }, plugins:[ChartDataLabels] });
+  </script>
+  <script>
+    document.getElementById('toggleViewBtn').addEventListener('click', function(){
+      const chartBox = document.querySelector('.chart-box');
+      const listGrid = document.getElementById('listGrid');
+      if (listGrid.style.display === 'none') {
+        listGrid.style.display = '';
+        chartBox.style.display = '';
+      } else {
+        listGrid.style.display = 'none';
+        chartBox.style.display = '';
+      }
+    });
+  </script>
+</body>
+</html>

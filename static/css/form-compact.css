@@ -1,0 +1,370 @@
+/* ===== 紧凑表单样式 ===== */
+
+/* 紧凑表单容器 */
+.compact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* 表单字段 */
+.form-field {
+    margin-bottom: 0;
+}
+
+.field-label {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #c3d7ff;
+}
+
+.label-text {
+    flex: 1;
+}
+
+.required-mark {
+    color: #ff4757;
+    margin-left: 4px;
+    font-weight: bold;
+}
+
+/* 输入容器 */
+.input-container {
+    position: relative;
+}
+
+/* 通用输入样式 */
+.text-input,
+.select-input,
+.date-input,
+.textarea-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    background: rgba(10, 18, 28, 0.7);
+    color: #eaf4ff;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    font-family: "Microsoft YaHei", sans-serif;
+}
+
+.text-input:focus,
+.select-input:focus,
+.date-input:focus,
+.textarea-input:focus {
+    outline: none;
+    border-color: #4e9bff;
+    background: rgba(15, 25, 40, 0.8);
+    box-shadow: 0 0 0 2px rgba(78, 155, 255, 0.15);
+}
+
+.text-input:hover,
+.select-input:hover,
+.date-input:hover,
+.textarea-input:hover {
+    border-color: rgba(78, 155, 255, 0.3);
+}
+
+/* 错误状态 */
+.text-input.invalid,
+.select-input.invalid,
+.date-input.invalid,
+.textarea-input.invalid {
+    border-color: rgba(255, 71, 87, 0.6);
+    background: rgba(255, 71, 87, 0.05);
+    animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-3px); }
+    40%, 80% { transform: translateX(3px); }
+}
+
+/* 标题输入框 - 稍大 */
+.title-input {
+    padding: 14px 16px;
+    font-size: 15px;
+    border-radius: 8px;
+}
+
+/* 选择框样式 */
+.select-input {
+    appearance: none;
+    padding-right: 40px;
+    cursor: pointer;
+}
+
+.select-icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8ab4ff;
+    pointer-events: none;
+    transition: transform 0.2s ease;
+}
+
+.select-input:focus + .select-icon {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+/* 日期输入样式 */
+.date-input {
+    padding-right: 40px;
+    cursor: pointer;
+}
+
+.date-icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8ab4ff;
+    pointer-events: none;
+}
+
+/* 文本域样式 - 更大 */
+.textarea-input {
+    min-height: 160px;
+    resize: vertical;
+    line-height: 1.6;
+    padding: 14px 16px;
+    font-size: 14px;
+}
+
+.textarea-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #8ab4ff;
+}
+
+.char-count {
+    font-weight: 600;
+    color: #4e9bff;
+    margin-right: 4px;
+}
+
+.textarea-input.over-limit {
+    border-color: rgba(255, 71, 87, 0.6);
+}
+
+/* 字段提示 */
+.field-hint {
+    font-size: 12px;
+    color: #8ab4ff;
+    margin-top: 6px;
+    opacity: 0.7;
+}
+
+/* 表单操作按钮 */
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.submit-btn,
+.reset-btn,
+.cancel-btn {
+    flex: 1;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.submit-btn {
+    background: linear-gradient(135deg, #4e9bff, #6d5fff);
+    color: white;
+}
+
+.submit-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(78, 155, 255, 0.3);
+}
+
+.submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.reset-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #a0c5ff;
+}
+
+.reset-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.cancel-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ff6b6b;
+}
+
+.cancel-btn:hover {
+    background: rgba(255, 107, 107, 0.1);
+    border-color: rgba(255, 107, 107, 0.3);
+}
+
+/* 成功通知 */
+.success-notification {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(78, 155, 255, 0.3);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10000;
+    backdrop-filter: blur(10px);
+    max-width: 300px;
+}
+
+.success-notification.show {
+    transform: translateX(0);
+}
+
+.success-icon {
+    width: 32px;
+    height: 32px;
+    background: rgba(46, 204, 113, 0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.success-icon i {
+    color: #2ecc71;
+    font-size: 16px;
+}
+
+.success-text {
+    flex: 1;
+}
+
+.success-title {
+    color: #eaf4ff;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.success-desc {
+    color: #a0c5ff;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .compact-form-page {
+        margin: 20px 16px !important;
+        padding: 24px 20px !important;
+    }
+    
+    .back-btn {
+        position: relative !important;
+        top: 0 !important;
+        left: 0 !important;
+        margin-bottom: 20px !important;
+        display: inline-flex !important;
+    }
+    
+    .compact-header {
+        margin-bottom: 24px !important;
+        padding-bottom: 16px !important;
+    }
+    
+    .compact-form {
+        gap: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+        margin-top: 28px;
+        padding-top: 20px;
+    }
+    
+    .submit-btn,
+    .reset-btn,
+    .cancel-btn {
+        width: 100%;
+    }
+    
+    .textarea-input {
+        min-height: 140px;
+    }
+    
+    .success-notification {
+        top: auto;
+        bottom: 20px;
+        left: 20px;
+        right: 20px;
+        max-width: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .compact-form-page {
+        padding: 20px 16px !important;
+    }
+    
+    .compact-header h1 {
+        font-size: 20px !important;
+    }
+    
+    .text-input,
+    .select-input,
+    .date-input,
+    .textarea-input {
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+    
+    .textarea-input {
+        min-height: 120px;
+    }
+    
+    .form-actions {
+        gap: 10px;
+    }
+    
+    .submit-btn,
+    .reset-btn,
+    .cancel-btn {
+        padding: 12px 16px;
+        font-size: 13px;
+    }
+}
