@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+.venv
+env/
+instance/
+.pytest_cache/
+
+# Node / Vue
+node_modules/
+dist/
+.vite/
+*.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# OneDrive temp
+~$*
+
+# Docker
+data/
+
+# Logs
+*.log
+
+# Old legacy code (keep for reference but don't track)
+DOCSMANGMENT-main/
